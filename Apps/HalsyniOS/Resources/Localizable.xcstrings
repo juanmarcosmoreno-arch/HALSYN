@@ -15369,6 +15369,23 @@
         }
       }
     },
+    "Gira la corona para cambiarla.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn the crown to change it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrid på kronan för att ändra."
+          }
+        }
+      }
+    },
     "Glucemia en ayunas": {
       "extractionState": "manual",
       "localizations": {
@@ -23440,6 +23457,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annan"
+          }
+        }
+      }
+    },
+    "Otra distancia": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other distance"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annan distans"
           }
         }
       }
