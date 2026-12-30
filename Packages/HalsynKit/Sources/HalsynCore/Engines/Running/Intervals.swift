@@ -278,6 +278,15 @@ public struct IntervalProgress: Hashable, Sendable {
     public var distance: Double
 
     /// Lo que falta del objetivo del paso (segundos o metros); `nil` en pasos abiertos.
+    /// Ritmo medio del paso en curso; `nil` en los primeros metros (todavía no dice nada).
+    public var pace: Pace? { Self.stepPace(distance: distance, elapsed: elapsed) }
+
+    /// Ritmo de un tramo con al menos 30 m y 10 s (antes es puro ruido del GPS).
+    public static func stepPace(distance: Double, elapsed: TimeInterval) -> Pace? {
+        guard distance >= 30, elapsed >= 10 else { return nil }
+        return Pace(distanceMeters: distance, duration: elapsed)
+    }
+
     public var remaining: Double? {
         switch step.goal {
         case let .time(target): max(0, target - elapsed)
@@ -296,6 +305,22 @@ public struct IntervalProgress: Hashable, Sendable {
     }
 }
 
+/// Un paso ya terminado de los intervalos: lo que duró y lo que se corrió en él.
+public struct IntervalStepResult: Hashable, Sendable {
+    public let step: IntervalStep
+    public let distance: Double
+    public let duration: TimeInterval
+
+    public init(step: IntervalStep, distance: Double, duration: TimeInterval) {
+        self.step = step
+        self.distance = distance
+        self.duration = duration
+    }
+
+    /// Ritmo medio del paso (solo ese tramo, sin lo caminado antes o después).
+    public var pace: Pace? { IntervalProgress.stepPace(distance: distance, elapsed: duration) }
+}
+
 /// Avanza por los pasos de un `IntervalPlan` con el tiempo activo y la distancia.
 public struct IntervalTracker: Sendable {
     public let plan: IntervalPlan
@@ -303,6 +328,8 @@ public struct IntervalTracker: Sendable {
     public private(set) var index = 0
     private var stepStart: (distance: Double, elapsed: TimeInterval) = (0, 0)
     private var latest: (distance: Double, elapsed: TimeInterval) = (0, 0)
+    /// Pasos terminados, en orden.
+    public private(set) var results: [IntervalStepResult] = []
 
     public init(plan: IntervalPlan) {
         self.plan = plan
@@ -362,6 +389,9 @@ public struct IntervalTracker: Sendable {
     }
 
     private mutating func begin(_ newIndex: Int, at point: (distance: Double, elapsed: TimeInterval)) {
+        if let finished = currentStep {
+            results.append(IntervalStepResult(step: finished, distance: max(0, point.distance - stepStart.distance), duration: max(0, point.elapsed - stepStart.elapsed)))
+        }
         index = newIndex
         stepStart = point
     }

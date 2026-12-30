@@ -636,6 +636,12 @@ final class WorkoutManager: NSObject {
                 let style = plan?.kind ?? .intervals
                 title = Bundle.main.localizedString(forKey: style.title(for: progress.step.kind), value: nil, table: nil)
                 detail = progress.step.repetition.map { "\($0)/\(plan?.repeats ?? $0)" }
+                // Al terminar una serie, su ritmo (solo ese tramo).
+                let finishedSeries = tracker.snapshot(at: .now).intervalResults.last.flatMap { $0.step.kind == .work ? $0 : nil }
+                if let pace = finishedSeries?.pace {
+                    detail = [detail, "\(pace.formatted(in: unit)) \(unit.paceUnitSymbol)"].compactMap { $0 }.joined(separator: " · ")  // nolocalize
+                }
+                let seriesPace = finishedSeries?.pace.map { seriesPhrase($0, unit: unit) }
                 if !cues.intervals {
                     spoken = nil
                 } else if progress.step.kind == .work, let repetition = progress.step.repetition {
@@ -647,10 +653,14 @@ final class WorkoutManager: NSObject {
                     case .intervals: spoken = String(localized: "Serie \(repetition) de \(total). ¡Vamos!")
                     }
                 } else {
-                    spoken = title
+                    spoken = [seriesPace, title].compactMap { $0 }.joined(separator: " ")
                 }
             case .intervalsCompleted:
                 haptic = .success
+                // Ritmo de la última serie, si el plan termina con ella.
+                let lastSeries = tracker.snapshot(at: .now).intervalResults.last.flatMap { $0.step.kind == .work ? $0.pace : nil }
+                if let lastSeries { detail = "\(lastSeries.formatted(in: unit)) \(unit.paceUnitSymbol)" }  // nolocalize
+                if cues.intervals, let lastSeries, cooldownRecoveryMinutes == nil { VoiceCoach.shared.say(seriesPhrase(lastSeries, unit: unit)) }
                 if cooldownRecoveryMinutes != nil {
                     // La vuelta a la calma del plan es la medición de recuperación, pero no
                     // se corta de golpe: si sigues corriendo, sigue grabando (ver `decideRecovery`).
@@ -679,6 +689,14 @@ final class WorkoutManager: NSObject {
             if let spoken { VoiceCoach.shared.say(spoken) }
             banner = Banner(title: title, detail: detail, date: .now)
         }
+    }
+
+    /// «Serie a 4 minutos 32 segundos por kilómetro.»
+    private func seriesPhrase(_ pace: Pace, unit: UnitSystem) -> String {
+        let paceText = CoachPhrases.spoken(pace, unit: unit)
+        return unit == .imperial
+            ? String(localized: "Serie a \(paceText) por milla.")
+            : String(localized: "Serie a \(paceText) por kilómetro.")
     }
 
     /// Lo que dice la voz en una vuelta automática, según lo elegido en Ajustes

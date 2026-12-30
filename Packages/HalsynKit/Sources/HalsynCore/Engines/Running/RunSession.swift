@@ -180,6 +180,8 @@ public struct RunSnapshot: Hashable, Sendable {
     public var interval: IntervalProgress?
     public var intervalPlanName: String?
     public var intervalsCompleted = false
+    /// Pasos de los intervalos ya terminados (ritmo de cada serie y recuperación).
+    public var intervalResults: [IntervalStepResult] = []
     /// Ritmo objetivo vigente (serie actual o alerta de ritmo de carrera libre).
     public var paceTarget: PaceRange?
     /// Potencia en vatios (carrera o medidor de bici), solo si llega en vivo.
@@ -522,6 +524,7 @@ public struct RunSessionTracker: Sendable {
         snapshot.interval = intervals?.progress(elapsed: snapshot.elapsed, distance: distance)
         snapshot.intervalPlanName = intervals?.plan.name
         snapshot.intervalsCompleted = intervalsCompleted
+        snapshot.intervalResults = intervals?.results ?? []
         snapshot.paceTarget = currentPaceTarget
         let powerIsStale = powerReadings.last.map { date.timeIntervalSince($0.date) > Self.sensorTimeout } ?? false
         snapshot.power = powerIsStale ? nil : power
@@ -555,6 +558,8 @@ extension RunSnapshot {
         case .heartRateZone: WorkoutFieldValue(value: heartRateZone.map { $0 == 0 ? "<Z1" : "Z\($0)" }, unit: "")
         case .targetPace: WorkoutFieldValue(value: paceTarget?.formatted(in: unit), unit: unit.paceUnitSymbol)
         case .intervalTime: intervalValue(unit: unit, locale: locale)
+        // Ritmo del tramo en curso (serie o recuperación); sin intervalos, el de la vuelta.
+        case .stepPace: WorkoutFieldValue(value: (interval != nil ? interval?.pace : lapPace)?.formatted(in: unit), unit: unit.paceUnitSymbol)
         case .runningPower: WorkoutFieldValue(value: power.map { HalsynFormat.integer($0, locale: locale) }, unit: "W")
         // La cadencia en vivo no se muestra hasta verificar su disponibilidad en dispositivo.
         case .cadence: WorkoutFieldValue(value: nil, unit: "")

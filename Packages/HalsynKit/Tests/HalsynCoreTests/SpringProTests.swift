@@ -493,3 +493,24 @@ struct IntervalDistanceDisplayTests {
         #expect(near.unit == "m")
     }
 }
+
+@Suite("Ritmo por tramo")
+struct IntervalStepPaceTests {
+    @Test func eachStepKeepsItsOwnPace() {
+        let plan = IntervalPlan(id: "p", name: "2 × 400", warmup: nil, work: .distance(400), recovery: .time(60), repeats: 2, cooldown: nil)
+        var tracker = IntervalTracker(plan: plan)
+        // Serie 1: 400 m en 100 s (4:10 /km).
+        tracker.update(distance: 400, elapsed: 100)
+        // Recuperación caminando: 80 m en 60 s.
+        tracker.update(distance: 480, elapsed: 160)
+        // Serie 2 a la mitad: 200 m en 52 s.
+        tracker.update(distance: 680, elapsed: 212)
+        #expect(tracker.results.count == 2)
+        #expect(tracker.results[0].pace?.secondsPerKilometer == 250)
+        #expect(abs((tracker.results[1].pace?.secondsPerKilometer ?? 0) - 750) < 0.5)
+        let current = tracker.progress(elapsed: 212, distance: 680)
+        #expect(current?.pace?.secondsPerKilometer == 260)
+        // Los primeros metros no dan ritmo.
+        #expect(IntervalProgress.stepPace(distance: 10, elapsed: 4) == nil)
+    }
+}

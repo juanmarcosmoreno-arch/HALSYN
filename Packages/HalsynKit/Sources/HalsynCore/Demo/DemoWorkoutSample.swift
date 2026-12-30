@@ -45,6 +45,7 @@ public struct DemoWorkoutSample: Sendable {
         case .intervalTime: WorkoutFieldValue(value: HalsynFormat.duration(intervalRemaining), unit: "")
         case .runningPower: WorkoutFieldValue(value: String(Int(power)), unit: "W")
         case .elevationGain: WorkoutFieldValue(value: String(Int(elevationGain)), unit: "m")
+        case .stepPace: WorkoutFieldValue(value: Pace(secondsPerKilometer: 268).formatted(in: unit), unit: unit.paceUnitSymbol)
         }
     }
 }

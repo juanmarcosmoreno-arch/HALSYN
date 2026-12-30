@@ -609,6 +609,10 @@ private struct WorkoutIntervalRingView: View {
                 // En cinta: la velocidad a poner, con la inclinación elegida.
                 let incline = TreadmillText.storedIncline
                 compact(label: LocalizedStringKey(TreadmillText.percent(incline)), value: TreadmillText.speed(TreadmillEquivalent.speedRange(target, incline: incline), unit: unitSystem))
+            } else if let interval = snapshot.interval, !workout.isCycling {
+                // Ritmo medio del tramo en curso (solo esta serie o recuperación, sin lo caminado
+                // antes); el ritmo actual va dentro del anillo y el objetivo, en el color.
+                compact(label: "TRAMO", value: interval.pace.map { "\($0.formatted(in: unitSystem)) \(unitSystem.paceUnitSymbol)" }, tint: stepTint(interval.pace, target: snapshot.paceTarget))
             } else if let target = snapshot.paceTarget {
                 // Con ritmo objetivo, el ritmo actual va dentro del anillo.
                 compact(label: "OBJETIVO", value: target.formatted(in: unitSystem))
@@ -618,6 +622,14 @@ private struct WorkoutIntervalRingView: View {
             Spacer(minLength: 4)
             compact(label: "PULS", value: snapshot.heartRate.map { HalsynFormat.integer($0) })
         }
+    }
+
+    /// Con objetivo: verde si el tramo va en ritmo, rojo si más lento, amarillo si más rápido.
+    private func stepTint(_ pace: Pace?, target: PaceRange?) -> Color {
+        guard let pace, let target else { return .white }
+        if pace.secondsPerKilometer > target.slowest { return Color(HalsynRGBColor(hex: 0xFF453A)) }
+        if pace.secondsPerKilometer < target.fastest { return Color(HalsynPalette.cautionDark) }
+        return Color(HalsynPalette.darkAccent)
     }
 
     /// Etiqueta y valor en una sola línea, para dejarle el alto al anillo.
@@ -661,7 +673,14 @@ private struct WorkoutIntervalView: View {
                             .foregroundStyle(Color(HalsynPalette.secondaryTextDark))
                     }
                     HStack {
+                        // Ritmo medio de este tramo: no se mezcla con lo caminado en la recuperación.
+                        HalsynWorkoutField(label: "TRAMO", value: interval.pace?.formatted(in: unitSystem), unit: unitSystem.paceUnitSymbol, size: .small)
                         HalsynWorkoutField(label: "RITMO", value: snapshot.currentPace?.formatted(in: unitSystem), unit: unitSystem.paceUnitSymbol, size: .small)
+                    }
+                    HStack {
+                        if let last = snapshot.intervalResults.last(where: { $0.step.kind == .work }), let pace = last.pace {
+                            HalsynWorkoutField(label: "ANTERIOR", value: pace.formatted(in: unitSystem), unit: unitSystem.paceUnitSymbol, size: .small)
+                        }
                         if let target = snapshot.paceTarget {
                             HalsynWorkoutField(label: "OBJETIVO", value: target.formatted(in: unitSystem), unit: "", size: .small)
                         } else {
@@ -873,6 +892,10 @@ private struct WorkoutSummaryView: View {
                     if let cadence = snapshot.averageCadence {
                         HalsynWorkoutField(label: "CADENCIA", value: HalsynFormat.integer(cadence), unit: "rpm", size: .small, alignment: .center)
                     }
+                }
+                let series = snapshot.intervalResults.filter { $0.step.kind == .work }
+                if !series.isEmpty, !workout.isCycling {
+                    SeriesSummary(series: series)
                 }
                 if route.count > 1 {
                     Map(initialPosition: .automatic, interactionModes: []) {
@@ -1108,5 +1131,33 @@ struct PaceArcView: View {
         let x: CGFloat = center.x + radius * sin(radians)
         let y: CGFloat = center.y - radius * cos(radians)
         return CGPoint(x: x, y: y)
+    }
+}
+
+/// Ritmo de cada serie al terminar (solo el tramo de la serie, sin las recuperaciones).
+private struct SeriesSummary: View {
+    let series: [IntervalStepResult]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("Series")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Color(HalsynPalette.secondaryTextDark))
+            ForEach(Array(series.enumerated()), id: \.offset) { index, result in
+                HStack {
+                    Text(verbatim: "\(result.step.repetition ?? index + 1)")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Color(HalsynPalette.secondaryTextDark))
+                        .frame(width: 18, alignment: .leading)
+                    Text(verbatim: HalsynFormat.duration(result.duration))
+                        .font(.caption.monospacedDigit())
+                    Spacer()
+                    Text(verbatim: result.pace.map { "\($0.formatted(in: unitSystem)) \(unitSystem.paceUnitSymbol)" } ?? "--")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Color(HalsynPalette.darkAccent))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

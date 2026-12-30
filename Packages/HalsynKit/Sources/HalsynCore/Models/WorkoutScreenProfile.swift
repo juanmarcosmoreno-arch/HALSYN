@@ -19,6 +19,8 @@ public enum WorkoutFieldKind: String, CaseIterable, Codable, Identifiable, Senda
     case intervalTime
     case runningPower
     case elevationGain
+    /// Ritmo medio del tramo en curso (serie o recuperación), sin lo caminado antes.
+    case stepPace
 
     public var id: String { rawValue }
 
@@ -38,6 +40,7 @@ public enum WorkoutFieldKind: String, CaseIterable, Codable, Identifiable, Senda
         case .intervalTime: "INTERVALO"
         case .runningPower: "KRAFT"
         case .elevationGain: "DESNIVEL"
+        case .stepPace: "RITMO TRAMO"
         }
     }
 
@@ -56,6 +59,7 @@ public enum WorkoutFieldKind: String, CaseIterable, Codable, Identifiable, Senda
         case .intervalTime: "Tiempo de intervalo"
         case .runningPower: "Potencia de carrera"
         case .elevationGain: "Desnivel acumulado"
+        case .stepPace: "Ritmo del tramo"
         }
     }
 }

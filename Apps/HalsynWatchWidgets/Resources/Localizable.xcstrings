@@ -2092,6 +2092,23 @@
         }
       }
     },
+    "ANTERIOR": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PREVIOUS"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FÖREGÅENDE"
+          }
+        }
+      }
+    },
     "ATENCIÓN: son datos de demostración (sintéticos), no datos reales.": {
       "extractionState": "manual",
       "localizations": {
@@ -27065,6 +27082,23 @@
         }
       }
     },
+    "RITMO TRAMO": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STEP PACE"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TEMPO STEG"
+          }
+        }
+      }
+    },
     "RITMO VUELTA": {
       "extractionState": "manual",
       "localizations": {
@@ -28782,6 +28816,23 @@
         }
       }
     },
+    "Ritmo del tramo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step pace"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo för steget"
+          }
+        }
+      }
+    },
     "Ritmo en rango": {
       "extractionState": "manual",
       "localizations": {
@@ -30325,6 +30376,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Intervall %lld av %lld. Kör!"
+          }
+        }
+      }
+    },
+    "Serie a %@ por kilómetro.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interval at %@ per kilometer."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervall i %@ per kilometer."
+          }
+        }
+      }
+    },
+    "Serie a %@ por milla.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interval at %@ per mile."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervall i %@ per mile."
           }
         }
       }
@@ -32603,6 +32688,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "VARVTID"
+          }
+        }
+      }
+    },
+    "TRAMO": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STEP"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STEG"
           }
         }
       }
