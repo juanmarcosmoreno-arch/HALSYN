@@ -512,11 +512,11 @@ public enum TrainingPlanGenerator {
         case .intervals:
             // 800 m a ritmo de 5 km; el número crece con la fase.
             let repeats = phase == .build ? 6 : (phase == .taper ? 4 : 5)
-            return PlannedSession(date: date, kind: .intervals, distance: max(distance, Double(repeats) * 800 + 4000), repeats: repeats, repeatDistance: 800, pace: paces.interval)
+            return PlannedSession(date: date, kind: .intervals, distance: max(distance, Double(repeats) * 800 + 3000), repeats: repeats, repeatDistance: 800, pace: paces.interval)
         default:
             // Bloque continuo a ritmo umbral de unos 20–30 min.
             let block = phase == .build ? 6000.0 : 4000
-            return PlannedSession(date: date, kind: .tempo, distance: max(distance, block + 4000), repeats: 1, repeatDistance: block, pace: paces.tempo)
+            return PlannedSession(date: date, kind: .tempo, distance: max(distance, block + 3000), repeats: 1, repeatDistance: block, pace: paces.tempo)
         }
     }
 }
@@ -558,7 +558,8 @@ public enum PlanAdaptation {
             guard let repeats = session.repeats, let length = session.repeatDistance else { return nil }
             return IntervalPlan(
                 id: id, name: name,
-                warmup: .distance(2000),
+                // 5 min de calentamiento (2 km era demasiado antes de las series).
+                warmup: .time(300),
                 work: .distance(length), workPace: session.pace,
                 recovery: session.kind == .intervals ? .time(120) : .open,
                 repeats: repeats,
