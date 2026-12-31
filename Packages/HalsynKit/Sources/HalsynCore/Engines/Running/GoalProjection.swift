@@ -128,7 +128,8 @@ public struct TrainingAdherence: Hashable, Sendable {
         let windowRuns = runs.filter { $0.activity.isRun && $0.start >= windowStart && $0.start < todayStart && ($0.distanceMeters ?? 0) >= 1000 }
         let runningDays = Set(windowRuns.map { calendar.startOfDay(for: $0.start) })
         let planDays = Set(allRunning.map { calendar.startOfDay(for: $0.date) })
-        let outside = runningDays.subtracting(planDays).count
+        // Una sesión hecha otro día (elegida en el reloj o marcada) no cuenta como fuera del plan.
+        let outside = Set(windowRuns.map { calendar.startOfDay(for: $0.planDay) }).subtracting(planDays).count
         let weeks = Double(days) / 7
         let started = plan.weeks.filter { $0.start <= today }.count
         var result = TrainingAdherence(

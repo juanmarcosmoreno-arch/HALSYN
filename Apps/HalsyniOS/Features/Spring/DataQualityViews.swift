@@ -22,7 +22,8 @@ final class WorkoutQualityStore {
 
     /// Sin duplicados, superposiciones ni lo que excluiste (para volumen, carga y plan).
     func clean(_ workouts: [WorkoutSummary]) -> [WorkoutSummary] {
-        DataQuality.clean(workouts, excluded: excluded, included: included)
+        // Con las sesiones del plan que marcaste como hechas otro día.
+        SessionLinkStore.shared.apply(DataQuality.clean(workouts, excluded: excluded, included: included))
     }
 
     /// `true` = se usa en los cálculos.

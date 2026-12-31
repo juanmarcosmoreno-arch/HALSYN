@@ -98,6 +98,8 @@ final class WorkoutManager: NSObject {
     @ObservationIgnored private var lastRoutePoint: CLLocation?
     /// Último envío al iPhone para la pantalla bloqueada.
     @ObservationIgnored private var lastMirrorSend = Date.distantPast
+    /// Día de la sesión del plan de este entrenamiento (sobrevive al calentamiento previo).
+    @ObservationIgnored private var plannedDay: Date?
 
     private override init() {
         recoveryMeter = RecoveryMeter(healthStore: healthStore)
@@ -186,7 +188,11 @@ final class WorkoutManager: NSObject {
 
     // MARK: Ciclo de vida
 
-    func start(indoor: Bool, walking: Bool = false, plan: IntervalPlan? = nil) async {
+    /// `plannedDay`: día de la sesión del plan que se corre (puede ser otro día que hoy):
+    /// se guarda con el entrenamiento para que el plan la dé por hecha.
+    func start(indoor: Bool, walking: Bool = false, plan: IntervalPlan? = nil, plannedDay: Date? = nil) async {
+        guard !isActive else { return }
+        self.plannedDay = plannedDay
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = walking ? .walking : .running
         configuration.locationType = indoor ? .indoor : .outdoor
@@ -195,6 +201,8 @@ final class WorkoutManager: NSObject {
 
     /// Salida en bici (CYKEL), en exterior o en rodillo.
     func startRide(indoor: Bool) async {
+        guard !isActive else { return }
+        plannedDay = nil
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .cycling
         configuration.locationType = indoor ? .indoor : .outdoor
@@ -354,6 +362,7 @@ final class WorkoutManager: NSObject {
 
     /// Vuelve al estado inicial tras ver el resumen.
     func dismissSummary() {
+        plannedDay = nil
         recoveryMeter.close()
         reset()
     }
@@ -456,6 +465,9 @@ final class WorkoutManager: NSObject {
                 // Interior o exterior explícito (HÅLSYN lo usa para distinguir cinta y rodillo)
                 // y desnivel positivo medido con el GPS (Salud lo muestra en el entrenamiento).
                 var metadata: [String: Any] = [HKMetadataKeyIndoorWorkout: isIndoor]
+                if let plannedDay {
+                    metadata[WorkoutSummary.plannedDayMetadataKey] = WorkoutSummary.plannedDayString(plannedDay)
+                }
                 if !isIndoor, let gain = tracker.snapshot(at: date).elevationGain, gain > 0 {
                     metadata[HKMetadataKeyElevationAscended] = HKQuantity(unit: .meter(), doubleValue: gain.rounded())
                 }

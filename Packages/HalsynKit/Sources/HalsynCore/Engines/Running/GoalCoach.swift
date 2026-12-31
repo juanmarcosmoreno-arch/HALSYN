@@ -102,7 +102,7 @@ public enum FitnessEstimator {
         return runs
             .filter { $0.activity.isRun && $0.start >= windowStart && $0.start <= today }
             .filter { run in
-                EffortClassifier.eligibility(run, maxHeartRate: reference, thresholdHeartRate: thresholdHeartRate, plannedKind: plannedKinds[calendar.startOfDay(for: run.start)], rejected: rejected.contains(run.id), quality: quality[run.id]).isCandidate
+                EffortClassifier.eligibility(run, maxHeartRate: reference, thresholdHeartRate: thresholdHeartRate, plannedKind: plannedKinds[calendar.startOfDay(for: run.planDay)], rejected: rejected.contains(run.id), quality: quality[run.id]).isCandidate
             }
             .compactMap { run in
                 guard let distance = run.distanceMeters, let vdot = VDOT.value(distance: distance, time: run.duration) else { return nil }

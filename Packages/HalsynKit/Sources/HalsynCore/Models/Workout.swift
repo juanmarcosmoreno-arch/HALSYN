@@ -101,6 +101,27 @@ public struct WorkoutSummary: Hashable, Identifiable, Sendable {
     public var weather: RunWeather?
     /// Técnica de carrera que guardó el Apple Watch (medias del entrenamiento).
     public var dynamics: RunningDynamics?
+    /// Día de la sesión del plan que se hizo con este entrenamiento, si no es el día en
+    /// que se corrió (sesión de otro día empezada en el reloj, o marcada a mano).
+    public var plannedDay: Date?
+
+    /// Día del plan al que cuenta: el de la sesión elegida o, si no, el día en que se corrió.
+    public var planDay: Date { plannedDay ?? start }
+
+    /// Clave de metadatos de Salud con el día de la sesión del plan (aaaa-mm-dd).
+    public static let plannedDayMetadataKey = "HalsynPlannedDay"  // nolocalize
+
+    /// «2026-12-29» ↔ fecha local.
+    public static func plannedDayString(_ date: Date, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)  // nolocalize
+    }
+
+    public static func plannedDay(from text: String, calendar: Calendar = .current) -> Date? {
+        let numbers = text.split(separator: "-").compactMap { Int($0) }
+        guard numbers.count == 3 else { return nil }
+        return calendar.date(from: DateComponents(year: numbers[0], month: numbers[1], day: numbers[2]))
+    }
 
     public init(
         id: UUID = UUID(),

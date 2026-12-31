@@ -22084,6 +22084,23 @@
         }
       }
     },
+    "No hay carreras cerca de ese día.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no runs near that day."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det finns inga löppass nära den dagen."
+          }
+        }
+      }
+    },
     "No hay datos de esa hora.": {
       "extractionState": "manual",
       "localizations": {
@@ -30737,6 +30754,23 @@
         }
       }
     },
+    "Si hiciste la sesión otro día, elige esa carrera y el plan la da por hecha. Tocar la marcada la devuelve a su día. Las sesiones que empiezas desde el reloj ya quedan marcadas solas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you did the session on another day, pick that run and the plan counts it as done. Tapping the marked one moves it back to its own day. Sessions you start from the watch are marked automatically."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du gjorde passet en annan dag, välj det löppasset så räknas det som gjort. Tryck på det markerade för att flytta tillbaka det till sin dag. Pass du startar från klockan markeras automatiskt."
+          }
+        }
+      }
+    },
     "Si paras o caminas, mido tu recuperación": {
       "extractionState": "manual",
       "localizations": {
@@ -39301,6 +39335,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radera rapporterna?"
+          }
+        }
+      }
+    },
+    "¿Con qué carrera la hiciste?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which run did you do it with?"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Med vilket löppass gjorde du det?"
           }
         }
       }

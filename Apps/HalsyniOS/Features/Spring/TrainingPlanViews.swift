@@ -167,6 +167,7 @@ struct TrainingPlanCard: View {
     @State private var editingToday = false
     @State private var editingGoal = false
     @State private var editingDay: PlanDay?
+    @State private var linkingSession: PlannedSession?
     private var store: TrainingPlanStore { .shared }
 
     var body: some View {
@@ -203,6 +204,9 @@ struct TrainingPlanCard: View {
         }
         .sheet(item: $editingDay) { day in
             PlanSessionEditView(day: day.date)
+        }
+        .sheet(item: $linkingSession) { session in
+            PlanSessionLinkView(session: session, runs: workouts)
         }
         .task(id: "\(model.reloadKey)|\(workouts.count)") {
             store.replanIfNeeded(runs: workouts)
@@ -354,13 +358,15 @@ struct TrainingPlanCard: View {
             }
             ForEach(week.sessions) { session in
                 let status = SessionCompletion.evaluate(session, runs: workouts, today: .now, calendar: .current)
+                let editable = plan.canEdit(session.date, today: .now, calendar: .current)
                 Button {
-                    editingDay = PlanDay(date: session.date)
+                    // De hoy en adelante se cambia la sesión; las pasadas se marcan como hechas otro día.
+                    if editable { editingDay = PlanDay(date: session.date) } else { linkingSession = session }
                 } label: {
                     PlanSessionRow(session: session, status: status, unitSystem: unitSystem)
                 }
                 .buttonStyle(.plain)
-                .disabled(!plan.canEdit(session.date, today: .now, calendar: .current))
+                .disabled(!editable && session.kind == .rest)
             }
         }
     }
@@ -715,6 +721,7 @@ struct TrainingPlanView: View {
     @State private var showsSetup = false
     @State private var runs: [WorkoutSummary]?
     @State private var editingDay: EditingDay?
+    @State private var linkingSession: PlannedSession?
     @State private var editingGoal = false
     @Environment(\.dismiss) private var dismiss
 
@@ -795,11 +802,15 @@ struct TrainingPlanView: View {
         .sheet(item: $editingDay) { day in
             PlanSessionEditView(day: day.date)
         }
+        .sheet(item: $linkingSession) { session in
+            PlanSessionLinkView(session: session, runs: runs ?? [])
+        }
         .sheet(isPresented: $editingGoal) {
             PlanSetupView(workouts: runs ?? [], editing: store.plan?.goal)
         }
         .task(id: model.reloadKey) {
-            runs = await model.provider.recentWorkouts(limit: 120)
+            // Limpias (sin duplicados) y con las sesiones marcadas como hechas otro día.
+            runs = WorkoutQualityStore.shared.clean(await model.provider.recentWorkouts(limit: 120))
         }
     }
 
@@ -858,13 +869,14 @@ struct TrainingPlanView: View {
                         .foregroundStyle(.halsynSecondaryText)
                 }
                 ForEach(week.sessions) { session in
+                    let editable = store.plan?.canEdit(session.date, today: .now, calendar: .current) ?? false
                     Button {
-                        editingDay = EditingDay(date: session.date)
+                        if editable { editingDay = EditingDay(date: session.date) } else { linkingSession = session }
                     } label: {
                         sessionRow(session)
                     }
                     .buttonStyle(.plain)
-                    .disabled(!(store.plan?.canEdit(session.date, today: .now, calendar: .current) ?? false))
+                    .disabled(!editable && session.kind == .rest)
                 }
             }
         }
@@ -1062,4 +1074,105 @@ struct GymWeekdayPicker: View {
 struct PlanDay: Identifiable {
     let date: Date
     var id: Date { date }
+}
+
+/// Sesiones del plan hechas otro día: qué carrera cuenta para qué sesión (las que marcaste
+/// a mano). Las que empezaste desde el reloj ya vienen marcadas en Salud.
+@MainActor
+@Observable
+final class SessionLinkStore {
+    static let shared = SessionLinkStore()
+    static let key = "halsyn.plan.sessionLinks"
+
+    /// Carrera → día de la sesión («aaaa-mm-dd»); vacío = cuenta para el día en que se corrió.
+    private(set) var links: [UUID: String]
+    @ObservationIgnored private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let stored = defaults.dictionary(forKey: Self.key) as? [String: String] ?? [:]
+        links = Dictionary(stored.compactMap { key, value in UUID(uuidString: key).map { ($0, value) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func apply(_ workouts: [WorkoutSummary]) -> [WorkoutSummary] {
+        guard !links.isEmpty else { return workouts }
+        return workouts.map { workout in
+            guard let text = links[workout.id] else { return workout }
+            var copy = workout
+            copy.plannedDay = text.isEmpty ? nil : WorkoutSummary.plannedDay(from: text)
+            return copy
+        }
+    }
+
+    /// `day == nil`: la carrera cuenta para el día en que se corrió.
+    func link(_ id: UUID, to day: Date?) {
+        links[id] = day.map { WorkoutSummary.plannedDayString($0) } ?? ""
+        defaults.set(Dictionary(uniqueKeysWithValues: links.map { ($0.key.uuidString, $0.value) }), forKey: Self.key)
+    }
+}
+
+/// Marcar con qué carrera hiciste una sesión pasada del plan (por ejemplo, las series del
+/// martes corridas el lunes).
+struct PlanSessionLinkView: View {
+    let session: PlannedSession
+    let runs: [WorkoutSummary]
+    @AppStorage(AppPreferences.unitSystemKey) private var unitSystem: UnitSystem = .metric
+    @Environment(\.dismiss) private var dismiss
+
+    /// Carreras de 6 días antes a 6 días después de la sesión.
+    private var candidates: [WorkoutSummary] {
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: session.date)
+        let from = calendar.date(byAdding: .day, value: -6, to: day) ?? day
+        let to = calendar.date(byAdding: .day, value: 7, to: day) ?? day
+        return runs.filter { $0.activity.isRun && $0.start >= from && $0.start < to }.sorted { $0.start > $1.start }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    if candidates.isEmpty {
+                        Text("No hay carreras cerca de ese día.")
+                            .foregroundStyle(.halsynSecondaryText)
+                    }
+                    ForEach(candidates) { run in
+                        let linked = Calendar.current.isDate(run.planDay, inSameDayAs: session.date)
+                        Button {
+                            // Tocar la ya marcada la devuelve a su día.
+                            SessionLinkStore.shared.link(run.id, to: linked && !Calendar.current.isDate(run.start, inSameDayAs: session.date) ? nil : session.date)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(run.start, format: .dateTime.weekday(.wide).day().month())
+                                        .foregroundStyle(.halsynPrimaryText)
+                                    Text(verbatim: "\(run.distanceMeters.map { HalsynFormat.distance(meters: $0, unit: unitSystem) } ?? "—") \(unitSystem.distanceUnitSymbol) · \(HalsynFormat.duration(run.duration))")
+                                        .font(.halsynCaption)
+                                        .foregroundStyle(.halsynSecondaryText)
+                                }
+                                Spacer()
+                                if linked {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Color.halsynPositive)
+                                }
+                            }
+                        }
+                    }
+                } header: {
+                    Text("¿Con qué carrera la hiciste?")
+                } footer: {
+                    Text("Si hiciste la sesión otro día, elige esa carrera y el plan la da por hecha. Tocar la marcada la devuelve a su día. Las sesiones que empiezas desde el reloj ya quedan marcadas solas.")
+                }
+            }
+            .navigationTitle(Text(LocalizedStringKey(session.kind.title)))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cerrar") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
 }

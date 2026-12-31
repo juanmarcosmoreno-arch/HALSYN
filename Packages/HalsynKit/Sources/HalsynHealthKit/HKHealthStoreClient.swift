@@ -422,6 +422,9 @@ public final class HKHealthStoreClient: HealthStoreClient, @unchecked Sendable {
             elevationGain: elevation,
             endDate: workout.endDate
         )
+        if let text = workout.metadata?[WorkoutSummary.plannedDayMetadataKey] as? String {
+            summary.plannedDay = WorkoutSummary.plannedDay(from: text)
+        }
         if let temperature, !isIndoor {
             summary.weather = RunWeather(temperature: temperature, humidity: humidity, source: .health)
         }

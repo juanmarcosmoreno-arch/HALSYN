@@ -110,13 +110,13 @@ struct WatchPlanSessionView: View {
                     .foregroundStyle(Color(HalsynPalette.secondaryTextDark))
                 if let plan = intervalPlan {
                     Button {
-                        Task { await workout.start(indoor: false, plan: plan) }
+                        Task { await workout.start(indoor: false, plan: plan, plannedDay: session.date) }
                     } label: {
                         Label("Empezar al aire libre", systemImage: "figure.run")
                     }
                     .tint(Color(HalsynPalette.darkAccent))
                     Button {
-                        Task { await workout.start(indoor: true, plan: plan) }
+                        Task { await workout.start(indoor: true, plan: plan, plannedDay: session.date) }
                     } label: {
                         Label("Empezar en cinta", systemImage: "figure.run.treadmill")
                     }

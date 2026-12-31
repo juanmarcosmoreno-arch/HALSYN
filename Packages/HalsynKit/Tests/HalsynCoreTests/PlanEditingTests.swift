@@ -130,4 +130,18 @@ struct SessionCompletionTests {
         #expect(SessionCompletion.evaluate(PlannedSession(date: thursday, kind: .long, distance: 15_000), runs: [], today: today, calendar: calendar) == .upcoming)
         #expect(SessionCompletion.evaluate(PlannedSession(date: monday, kind: .rest, distance: 0), runs: runs, today: today, calendar: calendar) == .rest)
     }
+
+    @Test func aSessionDoneOnAnotherDayCountsForItsDay() {
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 11, day: 2))!
+        let tuesday = calendar.date(byAdding: .day, value: 1, to: monday)!
+        let today = calendar.date(byAdding: .day, value: 3, to: monday)!
+        let intervals = PlannedSession(date: tuesday, kind: .intervals, distance: 9000, repeats: 6, repeatDistance: 800)
+        let easy = PlannedSession(date: monday, kind: .easy, distance: 8000)
+        // Las series del martes, corridas el lunes desde el reloj.
+        var mondayRun = run(monday, 8500)
+        mondayRun.plannedDay = tuesday
+        #expect(SessionCompletion.evaluate(intervals, runs: [mondayRun], today: today, calendar: calendar).isDone)
+        #expect(SessionCompletion.evaluate(easy, runs: [mondayRun], today: today, calendar: calendar) == .missed)
+        #expect(WorkoutSummary.plannedDay(from: WorkoutSummary.plannedDayString(tuesday, calendar: calendar), calendar: calendar) == tuesday)
+    }
 }

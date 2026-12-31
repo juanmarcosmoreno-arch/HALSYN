@@ -19,7 +19,8 @@ public enum SessionCompletion: Hashable, Sendable {
     public static func evaluate(_ session: PlannedSession, runs: [WorkoutSummary], today: Date, calendar: Calendar) -> SessionCompletion {
         guard session.kind != .rest else { return .rest }
         let ran = runs
-            .filter { $0.activity.isRun && calendar.isDate($0.start, inSameDayAs: session.date) }
+            // Cuenta para el día de la sesión que se eligió (en el reloj o a mano), no solo el día en que se corrió.
+            .filter { $0.activity.isRun && calendar.isDate($0.planDay, inSameDayAs: session.date) }
             .compactMap(\.distanceMeters)
             .reduce(0, +)
         if ran > 0 {

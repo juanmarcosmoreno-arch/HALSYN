@@ -16,7 +16,7 @@ enum IntensityContext {
         let marked = FitnessStore.shared.results.first { $0.workoutID == workout.id }?.kind
         let quality = DataQuality.assess([workout])[workout.id]
         let reference = lastReference ?? FitnessStore.shared.maxHeartRate(for: history).value
-        return EffortClassifier.eligibility(workout, maxHeartRate: reference, thresholdHeartRate: RunSettingsStore.shared.settings.zones.validThreshold, plannedKind: FitnessStore.shared.plannedKinds[Calendar.current.startOfDay(for: workout.start)], marked: marked, rejected: FitnessStore.shared.rejected.contains(workout.id), quality: quality)
+        return EffortClassifier.eligibility(workout, maxHeartRate: reference, thresholdHeartRate: RunSettingsStore.shared.settings.zones.validThreshold, plannedKind: FitnessStore.shared.plannedKinds[Calendar.current.startOfDay(for: workout.planDay)], marked: marked, rejected: FitnessStore.shared.rejected.contains(workout.id), quality: quality)
     }
 
     /// Clasificación de cada entrenamiento (con muestras de pulso si las hay).
@@ -53,7 +53,7 @@ enum IntensityContext {
                 perceivedEffort: PerceivedEffortStore.shared.rpe(for: workout.id).map(Double.init),
                 marked: marks[workout.id],
                 // Un registro roto (unos metros, sin distancia o ritmo imposible) no es la sesión del plan.
-                plannedKind: workout.activity.isRun && (quality[workout.id]?.usableForPerformance ?? true) ? planned[Calendar.current.startOfDay(for: workout.start)] : nil,
+                plannedKind: workout.activity.isRun && (quality[workout.id]?.usableForPerformance ?? true) ? planned[Calendar.current.startOfDay(for: workout.planDay)] : nil,
                 quality: quality[workout.id],
                 lactateThreshold: workout.activity.isRun ? lactateThreshold : nil,
                 zones: workout.activity.isRun && zones.method == .heartRateReserve ? personalZones(zones, max: maxHeartRate) : nil

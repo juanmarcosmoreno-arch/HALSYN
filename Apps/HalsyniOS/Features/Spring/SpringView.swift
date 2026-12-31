@@ -58,6 +58,7 @@ struct SpringView: View {
             }
             .onChange(of: WorkoutQualityStore.shared.excluded) { _, _ in refresh(rawWorkouts) }
             .onChange(of: WorkoutQualityStore.shared.included) { _, _ in refresh(rawWorkouts) }
+            .onChange(of: SessionLinkStore.shared.links) { _, _ in refresh(rawWorkouts) }
             .onChange(of: riegelExponent) { _, _ in refresh(rawWorkouts) }
             .sheet(isPresented: $showsStartInfo) {
                 StartRunInfoSheet()
